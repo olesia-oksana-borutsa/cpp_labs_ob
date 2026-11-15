@@ -493,3 +493,9 @@ publish_trimmed/
 72VB8/ 
  
  ����/
+
+
+# SQLite database files
+*.db
+*.db-shm
+*.db-wal

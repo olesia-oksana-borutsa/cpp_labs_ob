@@ -196,3 +196,29 @@ curl -i -X DELETE http://localhost:5080/api/products/{id}
 dotnet test
 dotnet build
 ```
+
+---
+
+# Lab 11: EF Core + SQLite (Міграції та постійне сховище)
+
+## Конфігурація БД
+Рядок підключення задається у `src/Api/appsettings.json` через ключ `ConnectionStrings:AppDb` (за замовчуванням `Data Source=data/app.db`). 
+Відносний шлях автоматично прив'язується до `ContentRootPath`.
+
+## Команди міграцій EF Core
+
+**Створення нової міграції:**
+```bash
+dotnet ef migrations add <MigrationName> --project src/Infrastructure --startup-project src/Api
+```
+
+**Застосування міграцій (створення/оновлення таблиць БД):**
+```bash
+dotnet ef database update --project src/Infrastructure --startup-project src/Api
+```
+**Скидання бази даних (видалення БД та повторне накатування міграцій)**
+```bash
+dotnet ef database drop --force --project src/Infrastructure --startup-project src/Api
+dotnet ef database update --project src/Infrastructure --startup-project src/Api
+```
+

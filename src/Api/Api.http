@@ -1,20 +1,20 @@
 @Api_HostAddress = http://localhost:5080
-
+###
 GET {{Api_HostAddress}}/api/products/
 Accept: application/json
 
-
+###
 POST {{Api_HostAddress}}/api/products/
 Content-Type: application/json
 
 {
-  "sku": "PYS-001",
+  "sku": "PYS-006",
   "name": "Писачок мідний (тонкий)",
   "unit": "шт",
-  "quantity": 15
+  "quantity": 12
 }
 
-
+###
 POST {{Api_HostAddress}}/api/products/
 Content-Type: application/json
 
@@ -22,7 +22,7 @@ Content-Type: application/json
   "sku": "DYE-005",
   "name": " барвник (чорний)",
   "unit": "упаковка",
-  "quantity": 30
+  "quantity": "50"
 }
 
 ###  400 Bad Request
@@ -37,12 +37,12 @@ Content-Type: application/json
 }
 
 ###  ID (GET)
-GET {{Api_HostAddress}}/api/products/id
+GET {{Api_HostAddress}}/api/products/5c9a3e6a
 Accept: application/json
 
 
-
-PUT {{Api_HostAddress}}/api/products/id
+###
+PUT {{Api_HostAddress}}/api/products/5c9a3e6a
 Content-Type: application/json
 
 {
@@ -52,5 +52,5 @@ Content-Type: application/json
   "quantity": 10
 }
 
-
-DELETE {{Api_HostAddress}}/api/products/id
+###
+DELETE {{Api_HostAddress}}/api/products/5c9a3e6a
