@@ -495,7 +495,7 @@ publish_trimmed/
  ����/
 
 
-# SQLite database files
+# SQLite
 *.db
 *.db-shm
 *.db-wal

@@ -17,7 +17,14 @@ builder.Services.AddSingleton<IValidator<SaveProductRequest>, SaveProductRequest
 builder.Services.AddExceptionHandler<DomainExceptionHandler>();
 builder.Services.AddProblemDetails();
 
-// Налаштування SQLite з абсолютним шляхом від ContentRootPath
+// CORS для браузерних клієнтів
+var webOrigin = builder.Configuration["Cors:WebOrigin"] ?? "http://localhost:5090";
+builder.Services.AddCors(o => o.AddPolicy("web", p =>
+    p.WithOrigins(webOrigin)
+     .AllowAnyHeader()
+     .AllowAnyMethod()));
+
+
 var raw = builder.Configuration.GetConnectionString("AppDb") ?? "Data Source=data/app.db";
 var csb = new SqliteConnectionStringBuilder(raw);
 if (!Path.IsPathRooted(csb.DataSource))
@@ -27,12 +34,12 @@ if (!Path.IsPathRooted(csb.DataSource))
     csb.DataSource = full;
 }
 
+
 builder.Services.AddDbContext<AppDbContext>(o => o.UseSqlite(csb.ConnectionString));
 builder.Services.AddScoped<ICatalogStore, EfCatalogStore>();
 
 var app = builder.Build();
 
-// Автоматичне накатування міграцій у Development
 using (var scope = app.Services.CreateScope())
 {
     if (app.Environment.IsDevelopment())
@@ -49,6 +56,8 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
     app.MapScalarApiReference();
 }
+
+app.UseCors("web");
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 app.MapProducts();

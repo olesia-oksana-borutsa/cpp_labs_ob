@@ -1,0 +1,93 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using Web.Contracts;
+
+namespace Web.Services;
+
+public sealed class ProductsApiClient(HttpClient http)
+{
+    private static readonly JsonSerializerOptions JsonOpts = new(JsonSerializerDefaults.Web);
+
+    public async Task<List<ProductModel>> ListAsync(CancellationToken ct = default)
+    {
+        var json = await http.GetFromJsonAsync<JsonElement>("api/products", ct);
+
+        if (json.ValueKind == JsonValueKind.Array)
+            return json.Deserialize<List<ProductModel>>(JsonOpts) ?? [];
+
+        if (json.ValueKind == JsonValueKind.Object)
+        {
+            foreach (var prop in json.EnumerateObject())
+            {
+                if (prop.Value.ValueKind == JsonValueKind.Array)
+                    return prop.Value.Deserialize<List<ProductModel>>(JsonOpts) ?? [];
+            }
+        }
+
+        return [];
+    }
+
+    public async Task<(bool Ok, ProductModel? Item, string? Error)> FindAsync(string id, CancellationToken ct = default)
+    {
+        try
+        {
+            using var response = await http.GetAsync($"api/products/{id}", ct);
+            if (response.StatusCode == HttpStatusCode.NotFound)
+                return (false, null, "Товар не знайдено (404) — можливо, його вже видалили.");
+
+            if (!response.IsSuccessStatusCode)
+                return (false, null, $"Сервер повернув помилку {(int)response.StatusCode}.");
+
+            var item = await response.Content.ReadFromJsonAsync<ProductModel>(ct);
+            return (true, item, null);
+        }
+        catch (HttpRequestException)
+        {
+            return (false, null, "Api недоступний. Перевірте, чи запущено src/Api.");
+        }
+    }
+
+    public Task<ApiResult> CreateAsync(ProductModel m, CancellationToken ct = default) =>
+        SendAsync(HttpMethod.Post, "api/products", m, ct);
+
+    public Task<ApiResult> UpdateAsync(ProductModel m, CancellationToken ct = default) =>
+        SendAsync(HttpMethod.Put, $"api/products/{m.Id}", m, ct);
+
+    private async Task<ApiResult> SendAsync(HttpMethod method, string url, ProductModel model, CancellationToken ct)
+    {
+        try
+        {
+            using var request = new HttpRequestMessage(method, url)
+            {
+                Content = JsonContent.Create(model)
+            };
+            using var response = await http.SendAsync(request, ct);
+
+            if (response.IsSuccessStatusCode)
+                return new ApiResult(true);
+
+            if (response.StatusCode == HttpStatusCode.NotFound)
+                return new ApiResult(false, "Запис не знайдено (404) — можливо, його вже видалили.");
+
+            if (response.StatusCode == HttpStatusCode.Conflict)
+            {
+                var conflict = await response.Content.ReadFromJsonAsync<ValidationProblemResponse>(ct);
+                return new ApiResult(false, conflict?.Detail ?? conflict?.Title ?? "Конфлікт даних (409): такий артикул вже існує.");
+            }
+
+            if (response.StatusCode != HttpStatusCode.BadRequest)
+                return new ApiResult(false, $"Сервер повернув помилку {(int)response.StatusCode}.");
+
+            var problem = await response.Content.ReadFromJsonAsync<ValidationProblemResponse>(ct);
+            return new ApiResult(
+                false,
+                problem?.Title ?? "Дані не пройшли перевірку.",
+                problem?.Errors);
+        }
+        catch (HttpRequestException)
+        {
+            return new ApiResult(false, "Api недоступний. Перевірте, чи запущено src/Api.");
+        }
+    }
+}

@@ -37,20 +37,20 @@ Content-Type: application/json
 }
 
 ###  ID (GET)
-GET {{Api_HostAddress}}/api/products/5c9a3e6a
+GET {{Api_HostAddress}}/api/products/a1bebe43
 Accept: application/json
 
 
 ###
-PUT {{Api_HostAddress}}/api/products/5c9a3e6a
+PUT {{Api_HostAddress}}/api/products/563f1be2
 Content-Type: application/json
 
 {
   "sku": "PYS-001",
-  "name": "Писачок мідний (професійний, точена латунь)",
+  "name": "фарба гуаш (зелена)",
   "unit": "шт",
   "quantity": 10
 }
 
 ###
-DELETE {{Api_HostAddress}}/api/products/5c9a3e6a
+DELETE {{Api_HostAddress}}/api/products/a1bebe43

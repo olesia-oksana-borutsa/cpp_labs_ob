@@ -16,7 +16,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         product.Property(p => p.Name).IsRequired().HasMaxLength(200);
         product.Property(p => p.Unit).IsRequired().HasMaxLength(20);
         product.HasIndex(p => p.Sku).IsUnique();
-
+//3!!!
         product.HasMany(p => p.Batches)
                .WithOne(b => b.Product)
                .HasForeignKey(b => b.ProductId)

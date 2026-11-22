@@ -222,3 +222,39 @@ dotnet ef database drop --force --project src/Infrastructure --startup-project s
 dotnet ef database update --project src/Infrastructure --startup-project src/Api
 ```
 
+
+
+## Лабораторна робота 12: Blazor-клієнт (`src/Web`)
+
+### Архітектура та режим виконання
+- **Режим відтворення:** `Blazor Web App` у режимі **Interactive Server** (`@rendermode InteractiveServer`).
+- **Де виконується код:** Увесь C#-код компонентів і виклики `ProductsApiClient` виконуються на сервері `src/Web`, а оновлення DOM передаються у браузер через з'єднання **SignalR**.
+- **Ізоляція шарів:** Проєкт `src/Web` не посилається на `src/Infrastructure` і не має прямого доступу до SQLite — уся робота з даними відбувається виключно через HTTP-контракт `src/Api`.
+- **CORS:** У `src/Api` налаштовано політику CORS (`Cors:WebOrigin`), яка необхідна для браузерних клієнтів (зокрема Blazor WebAssembly) при зверненні з іншого origin, хоча для server-to-server запитів режиму `InteractiveServer` браузерні обмеження CORS не застосовуються.
+
+### Ключі конфігурації
+- **`src/Web/appsettings.json`:**
+  ```json
+  "Api": {
+    "BaseUrl": "http://localhost:5080"
+  } 
+  ```
+  **`src/Api/appsettings.json`:**
+
+```json
+"Cors": {
+  "WebOrigin": "http://localhost:5090"
+}
+```
+
+### Бекенд API (порт 5080):
+
+```Bash
+dotnet run --project src/Api --urls http://localhost:5080
+```
+### Термінал 2 — Фронтенд Blazor Web (порт 5090):
+
+``` Bash
+dotnet run --project src/Web --urls http://localhost:5090
+
+```

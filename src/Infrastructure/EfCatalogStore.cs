@@ -5,7 +5,7 @@ using Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure;
-
+//5!!!
 public sealed class EfCatalogStore(AppDbContext db) : ICatalogStore
 {
     private static Product ToDomain(ProductRow row) =>

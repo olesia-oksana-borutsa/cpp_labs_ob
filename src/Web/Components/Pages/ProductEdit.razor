@@ -1,0 +1,134 @@
+@page "/products/new"
+@page "/products/{Id}"
+@rendermode InteractiveServer
+@using Web.Contracts
+@using Web.Services
+@inject ProductsApiClient Api
+@inject NavigationManager Nav
+
+<PageTitle>@(IsNew ? "Новий товар" : "Редагування товару")</PageTitle>
+
+<h3>@(IsNew ? "Створення товару" : $"Редагування товару ({model.Sku})")</h3>
+
+@if (loading)
+{
+    <p><em>Завантаження...</em></p>
+}
+else if (loadError is not null)
+{
+    <div class="alert alert-danger">@loadError</div>
+    <a class="btn btn-secondary" href="/products">Повернутися до списку</a>
+}
+else
+{
+    @if (serverMessage is not null)
+    {
+        <div class="alert alert-danger">
+            <strong>@serverMessage</strong>
+            @if (serverErrors is { Count: > 0 })
+            {
+                <ul class="mb-0 mt-1">
+                    @foreach (var entry in serverErrors)
+                    {
+                        foreach (var msg in entry.Value)
+                        {
+                            <li><strong>@entry.Key:</strong> @msg</li>
+                        }
+                    }
+                </ul>
+            }
+        </div>
+    }
+
+    <EditForm Model="model" OnValidSubmit="HandleSubmit" FormName="ProductForm">
+        <DataAnnotationsValidator />
+
+        <div class="mb-3">
+            <label class="form-label">Артикул (SKU)</label>
+            <InputText class="form-control" @bind-Value="model.Sku" />
+            <ValidationMessage For="() => model.Sku" class="text-danger" />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Назва</label>
+            <InputText class="form-control" @bind-Value="model.Name" />
+            <ValidationMessage For="() => model.Name" class="text-danger" />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Одиниця виміру</label>
+            <InputText class="form-control" @bind-Value="model.Unit" />
+            <ValidationMessage For="() => model.Unit" class="text-danger" />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Кількість</label>
+            <InputNumber class="form-control" @bind-Value="model.Quantity" />
+            <ValidationMessage For="() => model.Quantity" class="text-danger" />
+        </div>
+
+        <button type="submit" class="btn btn-success" disabled="@saving">
+            @(saving ? "Збереження..." : "Зберегти")
+        </button>
+        <a class="btn btn-outline-secondary ms-2" href="/products">Скасувати</a>
+    </EditForm>
+}
+
+@code {
+    [Parameter] public string? Id { get; set; }
+
+    private bool IsNew => string.IsNullOrWhiteSpace(Id);
+    private ProductModel model = new();
+    private bool loading;
+    private bool saving;
+    private string? loadError;
+    private string? serverMessage;
+    private Dictionary<string, string[]>? serverErrors;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        serverMessage = null;
+        serverErrors = null;
+        loadError = null;
+
+        if (IsNew)
+        {
+            model = new ProductModel();
+            return;
+        }
+
+        loading = true;
+        var res = await Api.FindAsync(Id!);
+        loading = false;
+
+        if (!res.Ok || res.Item is null)
+        {
+            loadError = res.Error ?? "Товар не знайдено.";
+            return;
+        }
+
+        model = res.Item;
+    }
+
+    private async Task HandleSubmit()
+    {
+        saving = true;
+        serverMessage = null;
+        serverErrors = null;
+
+        var result = IsNew
+            ? await Api.CreateAsync(model)
+            : await Api.UpdateAsync(model);
+
+        saving = false;
+
+        if (result.Ok)
+        {
+            Nav.NavigateTo("/products");
+            return;
+        }
+
+        serverMessage = result.Message;
+        serverErrors = result.Errors;
+    }
+}

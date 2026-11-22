@@ -36,6 +36,7 @@ namespace Infrastructure.Migrations
                     Amount = table.Column<int>(type: "INTEGER", nullable: false),
                     ReceivedAt = table.Column<DateTimeOffset>(type: "TEXT", nullable: false)
                 },
+            //3!!!
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_Batches", x => x.Id);
