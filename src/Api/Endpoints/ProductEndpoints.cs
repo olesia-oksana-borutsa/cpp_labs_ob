@@ -54,8 +54,10 @@ public static class ProductEndpoints
         });
 
         // 2. GET за ID
-        group.MapGet("/{id}", Results<Ok<ProductDto>, NotFound> (string id, ICatalogStore store) =>
-            store.GetById(id) is { } found ? TypedResults.Ok(found.ToDto()) : TypedResults.NotFound());
+        group.MapGet("/{id}", Results<Ok<ProductDto>, ProblemHttpResult> (string id, ICatalogStore store) =>
+            store.GetById(id) is { } found
+                ? TypedResults.Ok(found.ToDto())
+                : TypedResults.Problem(statusCode: 404, title: "Item not found", detail: $"Id {id}"));
 
         // 3. POST (Створення)
         group.MapPost("/", Results<Created<ProductDto>, ValidationProblem> (SaveProductRequest request, ICatalogStore store) =>
@@ -68,9 +70,12 @@ public static class ProductEndpoints
         }).AddEndpointFilter<ValidationFilter<SaveProductRequest>>();
 
         // 4. PUT (Оновлення)
-        group.MapPut("/{id}", Results<Ok<ProductDto>, NotFound, ValidationProblem> (string id, SaveProductRequest request, ICatalogStore store) =>
+        group.MapPut("/{id}", Results<Ok<ProductDto>, ProblemHttpResult, ValidationProblem> (string id, SaveProductRequest request, ICatalogStore store) =>
         {
-            if (store.GetById(id) is null) return TypedResults.NotFound();
+            if (store.GetById(id) is null)
+            {
+                return TypedResults.Problem(statusCode: 404, title: "Item not found", detail: $"Id {id}");
+            }
 
             var replacement = Product.Create(id, request.Sku, request.Name, request.Unit, request.Quantity);
             store.Update(replacement);
@@ -79,7 +84,9 @@ public static class ProductEndpoints
         }).AddEndpointFilter<ValidationFilter<SaveProductRequest>>();
 
         // 5. DELETE
-        group.MapDelete("/{id}", Results<NoContent, NotFound> (string id, ICatalogStore store) =>
-            store.Remove(id) ? TypedResults.NoContent() : TypedResults.NotFound());
+        group.MapDelete("/{id}", Results<NoContent, ProblemHttpResult> (string id, ICatalogStore store) =>
+            store.Remove(id)
+                ? TypedResults.NoContent()
+                : TypedResults.Problem(statusCode: 404, title: "Item not found", detail: $"Id {id}"));
     }
 }
