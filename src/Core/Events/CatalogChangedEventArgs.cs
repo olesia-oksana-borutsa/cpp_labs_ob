@@ -5,7 +5,7 @@ public sealed class CatalogChangedEventArgs(
 {
     public string Id { get; } = id;
     public CatalogChangeKind Kind { get; } = kind;
-    public int Delta { get; } = delta; 
+    public int Delta { get; } = delta;
     public int QuantityAfter { get; } = quantityAfter;
     public DateTimeOffset At { get; } = DateTimeOffset.Now;
 }

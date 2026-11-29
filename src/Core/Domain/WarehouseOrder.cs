@@ -26,11 +26,11 @@ public sealed class WarehouseOrder
             throw new ArgumentException("ID замовлення обов'язковий", nameof(orderId));
 
         OrderId = orderId.Trim();
-        Status = OrderStatus.Draft; 
+        Status = OrderStatus.Draft;
     }
 
-   
-   
+
+
     public void AddLine(string productId, string name, decimal price, int quantity)
     {
         if (Status != OrderStatus.Draft)
@@ -52,8 +52,8 @@ public sealed class WarehouseOrder
             (OrderStatus.Draft, OrderStatus.Confirmed) => true,
             (OrderStatus.Draft, OrderStatus.Cancelled) => true,
             (OrderStatus.Confirmed, OrderStatus.Shipped) => true,
-            (OrderStatus.Confirmed, OrderStatus.Cancelled) => true, 
-            _ => false 
+            (OrderStatus.Confirmed, OrderStatus.Cancelled) => true,
+            _ => false
         };
 
         if (!isValidTransition)

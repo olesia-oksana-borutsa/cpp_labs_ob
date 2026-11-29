@@ -264,18 +264,19 @@ dotnet run --project src/Web --urls http://localhost:5090
 Рішення побудоване за принципом чистої шаруватої архітектури, де всі залежності спрямовані всередину — до доменного ядра `Core`:
 
 ```text
-Core            -> не залежить від жодного з наших проєктів чи зовнішніх пакетів (домен, інтерфейси сховищ, DomainException)
+Core            -> не залежить від інших проєктів рішення та NuGet-пакетів
 Infrastructure  -> Core (EF Core, AppDbContext, міграції SQLite, EfCatalogStore)
 Api             -> Core, Infrastructure (Minimal API, DTO, мапінг, ProblemDetails, DI)
-Cli             -> Core (та Infrastructure при роботі зі спільною БД)
-Web             -> лише HTTP-контракт Api (ізольований Blazor InteractiveServer клієнт)
+Cli             -> Core
+Web             -> лише HTTP-контракт Api (без посилання на Api як проєкт)
 Core.Tests      -> Core
 Api.Tests       -> Api, Core, Infrastructure
 ```
-##Міграції бази даних (EF Core)
+
+## Міграції бази даних (EF Core)
 Оскільки AppDbContext та міграції винесені у проєкт src/Infrastructure, усі команди міграцій виконуються із зазначенням обох проєктів:
 
-```Bash
+```bash
 dotnet ef migrations add <Name> --project src/Infrastructure --startup-project src/Api
 dotnet ef database update --project src/Infrastructure --startup-project src/Api
 ```

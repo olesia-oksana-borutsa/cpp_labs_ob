@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using System.Text.Json;
 using Web.Contracts;
 
@@ -22,13 +21,10 @@ public sealed class ProductsApiClient(HttpClient http)
             query.Add($"sortBy={Uri.EscapeDataString(sortBy)}");
         if (desc)
             query.Add("desc=true");
- //2!!!
         var url = query.Count > 0 ? $"api/products?{string.Join("&", query)}" : "api/products";
-        //4!!!
         var json = await http.GetFromJsonAsync<JsonElement>(url, ct);
 
         if (json.ValueKind == JsonValueKind.Array)
-        //3!!!
             return json.Deserialize<List<ProductModel>>(JsonOpts) ?? [];
 
         if (json.ValueKind == JsonValueKind.Object)
@@ -49,10 +45,16 @@ public sealed class ProductsApiClient(HttpClient http)
         {
             using var response = await http.GetAsync($"api/products/{id}", ct);
             if (response.StatusCode == HttpStatusCode.NotFound)
-                return (false, null, "Товар не знайдено (404) — можливо, його вже видалили.");
+            {
+                var problem = await response.Content.ReadFromJsonAsync<ProblemDetailsResponse>(ct);
+                return (false, null, problem?.Detail ?? problem?.Title ?? "Товар не знайдено (404) — можливо, його вже видалили.");
+            }
 
             if (!response.IsSuccessStatusCode)
-                return (false, null, $"Сервер повернув помилку {(int)response.StatusCode}.");
+            {
+                var problem = await response.Content.ReadFromJsonAsync<ProblemDetailsResponse>(ct);
+                return (false, null, problem?.Detail ?? problem?.Title ?? $"Сервер повернув помилку {(int)response.StatusCode}.");
+            }
 
             var item = await response.Content.ReadFromJsonAsync<ProductModel>(ct);
             return (true, item, null);
@@ -78,9 +80,13 @@ public sealed class ProductsApiClient(HttpClient http)
                 return new ApiResult(true);
 
             if (response.StatusCode == HttpStatusCode.NotFound)
-                return new ApiResult(false, "Товар уже видалено (404).");
+            {
+                var problem = await response.Content.ReadFromJsonAsync<ProblemDetailsResponse>(ct);
+                return new ApiResult(false, problem?.Detail ?? problem?.Title ?? "Товар уже видалено (404).");
+            }
 
-            return new ApiResult(false, $"Помилка видалення: {(int)response.StatusCode}.");
+            var error = await response.Content.ReadFromJsonAsync<ProblemDetailsResponse>(ct);
+            return new ApiResult(false, error?.Detail ?? error?.Title ?? $"Помилка видалення: {(int)response.StatusCode}.");
         }
         catch (HttpRequestException)
         {
@@ -94,7 +100,6 @@ public sealed class ProductsApiClient(HttpClient http)
         {
             using var request = new HttpRequestMessage(method, url)
             {
-                //3!!!
                 Content = JsonContent.Create(model)
             };
             using var response = await http.SendAsync(request, ct);
@@ -103,16 +108,22 @@ public sealed class ProductsApiClient(HttpClient http)
                 return new ApiResult(true);
 
             if (response.StatusCode == HttpStatusCode.NotFound)
-                return new ApiResult(false, "Запис не знайдено (404) — можливо, його вже видалили.");
+            {
+                var notFoundProblem = await response.Content.ReadFromJsonAsync<ProblemDetailsResponse>(ct);
+                return new ApiResult(false, notFoundProblem?.Detail ?? notFoundProblem?.Title ?? "Запис не знайдено (404) — можливо, його вже видалили.");
+            }
 
             if (response.StatusCode == HttpStatusCode.Conflict)
             {
-                var conflict = await response.Content.ReadFromJsonAsync<ValidationProblemResponse>(ct);
+                var conflict = await response.Content.ReadFromJsonAsync<ProblemDetailsResponse>(ct);
                 return new ApiResult(false, conflict?.Detail ?? conflict?.Title ?? "Конфлікт даних (409): такий артикул вже існує.");
             }
 
             if (response.StatusCode != HttpStatusCode.BadRequest)
-                return new ApiResult(false, $"Сервер повернув помилку {(int)response.StatusCode}.");
+            {
+                var error = await response.Content.ReadFromJsonAsync<ProblemDetailsResponse>(ct);
+                return new ApiResult(false, error?.Detail ?? error?.Title ?? $"Сервер повернув помилку {(int)response.StatusCode}.");
+            }
 
             var problem = await response.Content.ReadFromJsonAsync<ValidationProblemResponse>(ct);
             return new ApiResult(

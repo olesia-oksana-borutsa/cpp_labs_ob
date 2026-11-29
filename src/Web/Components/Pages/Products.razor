@@ -115,6 +115,7 @@ else
     private bool sortDesc;
     private string? confirmDeleteId;
     private bool deleting;
+    //4!!!
     private CancellationTokenSource? cts;
 
     protected override async Task OnInitializedAsync()
@@ -136,6 +137,7 @@ else
 
     private async Task ReloadAsync()
     {
+        //4!!!
         cts?.Cancel();
         cts?.Dispose();
         cts = new CancellationTokenSource();
@@ -148,14 +150,14 @@ else
         }
         catch (OperationCanceledException)
         {
-            // Запит скасовано при переході на іншу сторінку або новому запиті пошуку
+
         }
         catch (HttpRequestException)
         {
             error = "Api недоступний. Перевірте, чи запущено src/Api.";
         }
     }
-
+//1 !!!
     private async Task ConfirmDeleteAsync(string id)
     {
         deleting = true;

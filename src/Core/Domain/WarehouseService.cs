@@ -4,7 +4,7 @@ namespace Core.Domain;
 
 public static class WarehouseService
 {
-   
+
     public static void ValidateWarehouseCapacity(WarehouseDto warehouse, int currentTotalItems, int incomingQuantity, int maxCapacity)
     {
         if (currentTotalItems + incomingQuantity > maxCapacity)

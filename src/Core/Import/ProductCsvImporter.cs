@@ -3,6 +3,7 @@ using Core.Dto;
 
 namespace Core.Import;
 
+[Obsolete("Замінено актуальною реалізацією у пізніших лабораторних роботах. Лишається для зворотної сумісності.")]
 public static class ProductCsvImporter
 {
     private const char Separator = ';';
@@ -26,8 +27,8 @@ public static class ProductCsvImporter
             string cleanLine = line.TrimStart('\uFEFF', ' ').Trim();
 
 
-            if (cleanLine.StartsWith("id", StringComparison.OrdinalIgnoreCase) || 
-                cleanLine.Contains("sku", StringComparison.OrdinalIgnoreCase) || 
+            if (cleanLine.StartsWith("id", StringComparison.OrdinalIgnoreCase) ||
+                cleanLine.Contains("sku", StringComparison.OrdinalIgnoreCase) ||
                 cleanLine.Contains("category", StringComparison.OrdinalIgnoreCase))
                 continue;
 
@@ -42,9 +43,9 @@ public static class ProductCsvImporter
                 case ParseFailed failed:
                     string errorMsg = $"рядок {number}: {failed.Reason}";
                     errors.Add(errorMsg);
-                    
-                    
-                    onRowSkipped?.Invoke(errorMsg); 
+
+
+                    onRowSkipped?.Invoke(errorMsg);
                     break;
             }
         }
@@ -58,20 +59,20 @@ public static class ProductCsvImporter
 
         return parts switch
         {
-            
+
             [var id, var code, var title, var city] when string.IsNullOrWhiteSpace(code) || string.IsNullOrWhiteSpace(title)
                 => new ParseFailed("код або назва складу порожні"),
-            
+
             [var id, var code, var title, var city]
                 => new ParseWarehouseOk(new WarehouseDto(id, code, title, city)),
 
 
             [var id, var sku, var name, var category, var qty] when string.IsNullOrWhiteSpace(sku) || string.IsNullOrWhiteSpace(name)
                 => new ParseFailed("SKU або назва товару порожні"),
-            
+
             [var id, var sku, var name, var category, var qty] when !int.TryParse(qty, NumberStyles.Integer, CultureInfo.InvariantCulture, out int q) || q < 0
                 => new ParseFailed($"кількість товару '{qty}' не є невід'ємним числом"),
-            
+
             [var id, var sku, var name, var category, var qty]
                 => new ParseProductOk(new ProductDto(id, sku, name, category, int.Parse(qty, CultureInfo.InvariantCulture))),
 
