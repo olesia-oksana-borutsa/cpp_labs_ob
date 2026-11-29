@@ -15,18 +15,40 @@ public static class ProductEndpoints
     {
         var group = app.MapGroup("/api/products").WithTags("Products");
 
-        // 1. GET
-        group.MapGet("/", (ICatalogStore store, [FromQuery] int page = 1, [FromQuery] int pageSize = 20, [FromQuery] string? search = null) =>
+        // 1. GET (з пагінацією, пошуком search/q та сортуванням sortBy/desc)
+        group.MapGet("/", (
+            ICatalogStore store,
+            [FromQuery] int page = 1,
+            [FromQuery] int pageSize = 20,
+            [FromQuery] string? search = null,
+            [FromQuery] string? q = null,
+            [FromQuery] string? sortBy = null,
+            [FromQuery] bool desc = false) =>
         {
             var query = store.List().AsEnumerable();
-            
-            if (!string.IsNullOrWhiteSpace(search))
+
+            var term = !string.IsNullOrWhiteSpace(q) ? q : search;
+            if (!string.IsNullOrWhiteSpace(term))
             {
-                query = query.Where(p => p.Name.Contains(search, StringComparison.OrdinalIgnoreCase) || p.Sku.Contains(search, StringComparison.OrdinalIgnoreCase));
+                var trimmed = term.Trim();
+                query = query.Where(p =>
+                    p.Name.Contains(trimmed, StringComparison.OrdinalIgnoreCase) ||
+                    p.Sku.Contains(trimmed, StringComparison.OrdinalIgnoreCase));
             }
 
+            query = (sortBy?.ToLowerInvariant()) switch
+            {
+                "name" => desc ? query.OrderByDescending(p => p.Name) : query.OrderBy(p => p.Name),
+                "quantity" => desc ? query.OrderByDescending(p => p.Quantity) : query.OrderBy(p => p.Quantity),
+                _ => desc ? query.OrderByDescending(p => p.Sku) : query.OrderBy(p => p.Sku)
+            };
+
             var total = query.Count();
-            var items = query.Skip((page - 1) * pageSize).Take(pageSize).Select(p => p.ToDto()).ToList();
+            var items = query
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .Select(p => p.ToDto())
+                .ToList();
 
             return TypedResults.Ok(new { items, total });
         });
@@ -35,32 +57,26 @@ public static class ProductEndpoints
         group.MapGet("/{id}", Results<Ok<ProductDto>, NotFound> (string id, ICatalogStore store) =>
             store.GetById(id) is { } found ? TypedResults.Ok(found.ToDto()) : TypedResults.NotFound());
 
+        // 3. POST (Створення)
+        group.MapPost("/", Results<Created<ProductDto>, ValidationProblem> (SaveProductRequest request, ICatalogStore store) =>
+        {
+            var id = Convert.ToHexString(RandomNumberGenerator.GetBytes(4)).ToLowerInvariant();
+            var created = Product.Create(id, request.Sku, request.Name, request.Unit, request.Quantity);
 
-// POST (Створення) + 2 дод. Фільтр валідації
-group.MapPost("/", Results<Created<ProductDto>, ValidationProblem> (SaveProductRequest request, ICatalogStore store) =>
-{
-    var id = Convert.ToHexString(RandomNumberGenerator.GetBytes(4)).ToLowerInvariant();
-    var created = Product.Create(id, request.Sku, request.Name, request.Unit, request.Quantity);
-    
-    store.Add(created);
-    return TypedResults.Created($"/api/products/{created.Id}", created.ToDto());
-}) .AddEndpointFilter<ValidationFilter<SaveProductRequest>>()
-;
+            store.Add(created);
+            return TypedResults.Created($"/api/products/{created.Id}", created.ToDto());
+        }).AddEndpointFilter<ValidationFilter<SaveProductRequest>>();
 
+        // 4. PUT (Оновлення)
+        group.MapPut("/{id}", Results<Ok<ProductDto>, NotFound, ValidationProblem> (string id, SaveProductRequest request, ICatalogStore store) =>
+        {
+            if (store.GetById(id) is null) return TypedResults.NotFound();
 
+            var replacement = Product.Create(id, request.Sku, request.Name, request.Unit, request.Quantity);
+            store.Update(replacement);
 
-// PUT (Оновлення) + 2 дод. Фільтр валідації
-group.MapPut("/{id}", Results<Ok<ProductDto>, NotFound, ValidationProblem> (string id, SaveProductRequest request, ICatalogStore store) =>
-{
-    if (store.GetById(id) is null) return TypedResults.NotFound();
-
-    var replacement = Product.Create(id, request.Sku, request.Name, request.Unit, request.Quantity);
-    store.Update(replacement);
-    
-    return TypedResults.Ok(replacement.ToDto());
-}).AddEndpointFilter<ValidationFilter<SaveProductRequest>>();
-
-
+            return TypedResults.Ok(replacement.ToDto());
+        }).AddEndpointFilter<ValidationFilter<SaveProductRequest>>();
 
         // 5. DELETE
         group.MapDelete("/{id}", Results<NoContent, NotFound> (string id, ICatalogStore store) =>

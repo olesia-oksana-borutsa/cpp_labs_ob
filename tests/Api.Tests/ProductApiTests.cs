@@ -20,7 +20,7 @@ public class ProductApiTests : IClassFixture<WebApplicationFactory<Program>>
     public async Task PostProduct_ReturnsCreated_AndGetReturnsOk()
     {
         
-        var request = new SaveProductRequest("TEST-111", "Тестова фарба", "шт", 10);
+        var request = new SaveProductRequest("TEST-121", "Тестова фарба", "шт", 10);
 
 
         var postResponse = await _client.PostAsJsonAsync("/api/products", request);

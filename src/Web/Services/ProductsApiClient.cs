@@ -9,11 +9,26 @@ public sealed class ProductsApiClient(HttpClient http)
 {
     private static readonly JsonSerializerOptions JsonOpts = new(JsonSerializerDefaults.Web);
 
-    public async Task<List<ProductModel>> ListAsync(CancellationToken ct = default)
+    public async Task<List<ProductModel>> ListAsync(
+        string? search = null,
+        string sortBy = "sku",
+        bool desc = false,
+        CancellationToken ct = default)
     {
-        var json = await http.GetFromJsonAsync<JsonElement>("api/products", ct);
+        var query = new List<string>();
+        if (!string.IsNullOrWhiteSpace(search))
+            query.Add($"q={Uri.EscapeDataString(search.Trim())}");
+        if (!string.IsNullOrWhiteSpace(sortBy))
+            query.Add($"sortBy={Uri.EscapeDataString(sortBy)}");
+        if (desc)
+            query.Add("desc=true");
+ //2!!!
+        var url = query.Count > 0 ? $"api/products?{string.Join("&", query)}" : "api/products";
+        //4!!!
+        var json = await http.GetFromJsonAsync<JsonElement>(url, ct);
 
         if (json.ValueKind == JsonValueKind.Array)
+        //3!!!
             return json.Deserialize<List<ProductModel>>(JsonOpts) ?? [];
 
         if (json.ValueKind == JsonValueKind.Object)
@@ -54,12 +69,32 @@ public sealed class ProductsApiClient(HttpClient http)
     public Task<ApiResult> UpdateAsync(ProductModel m, CancellationToken ct = default) =>
         SendAsync(HttpMethod.Put, $"api/products/{m.Id}", m, ct);
 
+    public async Task<ApiResult> DeleteAsync(string id, CancellationToken ct = default)
+    {
+        try
+        {
+            using var response = await http.DeleteAsync($"api/products/{id}", ct);
+            if (response.IsSuccessStatusCode)
+                return new ApiResult(true);
+
+            if (response.StatusCode == HttpStatusCode.NotFound)
+                return new ApiResult(false, "Товар уже видалено (404).");
+
+            return new ApiResult(false, $"Помилка видалення: {(int)response.StatusCode}.");
+        }
+        catch (HttpRequestException)
+        {
+            return new ApiResult(false, "Api недоступний. Перевірте, чи запущено src/Api.");
+        }
+    }
+
     private async Task<ApiResult> SendAsync(HttpMethod method, string url, ProductModel model, CancellationToken ct)
     {
         try
         {
             using var request = new HttpRequestMessage(method, url)
             {
+                //3!!!
                 Content = JsonContent.Create(model)
             };
             using var response = await http.SendAsync(request, ct);

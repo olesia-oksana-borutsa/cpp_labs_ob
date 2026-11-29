@@ -41,7 +41,9 @@ else
     }
 
     <EditForm Model="model" OnValidSubmit="HandleSubmit" FormName="ProductForm">
-        <DataAnnotationsValidator />
+       @*перевірка 400*@
+
+       <DataAnnotationsValidator />
 
         <div class="mb-3">
             <label class="form-label">Артикул (SKU)</label>
