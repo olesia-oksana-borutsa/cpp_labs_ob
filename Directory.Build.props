@@ -1,8 +1,12 @@
 <Project>
   <PropertyGroup>
+    <!-- 1!!! -->
+    <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <EnableNETAnalyzers>true</EnableNETAnalyzers>
     <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- 1!!! -->
   </PropertyGroup>
 </Project>

@@ -6,6 +6,9 @@ namespace Web.Services;
 
 public sealed class ProductsApiClient(HttpClient http)
 {
+    // 3!!!
+    private const string BaseRoute = "api/v1/products";
+
     private static readonly JsonSerializerOptions JsonOpts = new(JsonSerializerDefaults.Web);
 
     public async Task<List<ProductModel>> ListAsync(
@@ -21,7 +24,8 @@ public sealed class ProductsApiClient(HttpClient http)
             query.Add($"sortBy={Uri.EscapeDataString(sortBy)}");
         if (desc)
             query.Add("desc=true");
-        var url = query.Count > 0 ? $"api/products?{string.Join("&", query)}" : "api/products";
+        // 3!!!
+        var url = query.Count > 0 ? $"{BaseRoute}?{string.Join("&", query)}" : BaseRoute;
         var json = await http.GetFromJsonAsync<JsonElement>(url, ct);
 
         if (json.ValueKind == JsonValueKind.Array)
@@ -43,7 +47,8 @@ public sealed class ProductsApiClient(HttpClient http)
     {
         try
         {
-            using var response = await http.GetAsync($"api/products/{id}", ct);
+            // 3!!!
+            using var response = await http.GetAsync($"{BaseRoute}/{id}", ct);
             if (response.StatusCode == HttpStatusCode.NotFound)
             {
                 var problem = await response.Content.ReadFromJsonAsync<ProblemDetailsResponse>(ct);
@@ -65,17 +70,20 @@ public sealed class ProductsApiClient(HttpClient http)
         }
     }
 
+    // 3!!!
     public Task<ApiResult> CreateAsync(ProductModel m, CancellationToken ct = default) =>
-        SendAsync(HttpMethod.Post, "api/products", m, ct);
+        SendAsync(HttpMethod.Post, BaseRoute, m, ct);
 
+    // 3!!!
     public Task<ApiResult> UpdateAsync(ProductModel m, CancellationToken ct = default) =>
-        SendAsync(HttpMethod.Put, $"api/products/{m.Id}", m, ct);
+        SendAsync(HttpMethod.Put, $"{BaseRoute}/{m.Id}", m, ct);
 
     public async Task<ApiResult> DeleteAsync(string id, CancellationToken ct = default)
     {
         try
         {
-            using var response = await http.DeleteAsync($"api/products/{id}", ct);
+            // 3!!!
+            using var response = await http.DeleteAsync($"{BaseRoute}/{id}", ct);
             if (response.IsSuccessStatusCode)
                 return new ApiResult(true);
 

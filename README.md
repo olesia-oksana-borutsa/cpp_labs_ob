@@ -280,3 +280,6 @@ Api.Tests       -> Api, Core, Infrastructure
 dotnet ef migrations add <Name> --project src/Infrastructure --startup-project src/Api
 dotnet ef database update --project src/Infrastructure --startup-project src/Api
 ```
+
+### Версіонування API (`/api/v1/...`)
+Усі ендпоінти каталогу розміщені під префіксом `/api/v1/products`. У разі внесення несумісних змін до контракту DTO або правил валідації (breaking changes) нова версія розгортається паралельно за маршрутом `/api/v2/...`, тоді як `v1` продовжує підтримуватися без змін протягом перехідного періоду (зі сповіщенням клієнтів через заголовок `Deprecation` / `Sunset`) до повної міграції клієнтських застосунків (`Web`).
