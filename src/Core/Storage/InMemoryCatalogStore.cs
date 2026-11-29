@@ -12,7 +12,7 @@ public sealed class InMemoryCatalogStore(IEnumerable<Product>? seed = null) : IC
 
     public Product? GetById(string id) => _items.GetValueOrDefault(id);
 
-    public IReadOnlyList<Product> Find(Func<Product, bool> predicate) 
+    public IReadOnlyList<Product> Find(Func<Product, bool> predicate)
         => _items.Values.Where(predicate).ToList();
 
     public void Update(Product item) => _items[item.Id] = item;

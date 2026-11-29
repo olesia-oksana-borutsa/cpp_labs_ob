@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Api.Contracts;
 using Api.Endpoints;
 using Api.Infrastructure;
@@ -13,6 +14,9 @@ using Scalar.AspNetCore;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddOpenApi();
+builder.Services.ConfigureHttpJsonOptions(o =>
+    o.SerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase);
+
 builder.Services.AddSingleton<IValidator<SaveProductRequest>, SaveProductRequestValidator>();
 builder.Services.AddExceptionHandler<DomainExceptionHandler>();
 builder.Services.AddProblemDetails();
@@ -24,7 +28,6 @@ builder.Services.AddCors(o => o.AddPolicy("web", p =>
      .AllowAnyHeader()
      .AllowAnyMethod()));
 
-
 var raw = builder.Configuration.GetConnectionString("AppDb") ?? "Data Source=data/app.db";
 var csb = new SqliteConnectionStringBuilder(raw);
 if (!Path.IsPathRooted(csb.DataSource))
@@ -33,7 +36,6 @@ if (!Path.IsPathRooted(csb.DataSource))
     Directory.CreateDirectory(Path.GetDirectoryName(full)!);
     csb.DataSource = full;
 }
-
 
 builder.Services.AddDbContext<AppDbContext>(o => o.UseSqlite(csb.ConnectionString));
 builder.Services.AddScoped<ICatalogStore, EfCatalogStore>();

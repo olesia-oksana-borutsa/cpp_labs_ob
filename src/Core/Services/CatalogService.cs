@@ -1,8 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
 using Core.Abstractions;
 using Core.Domain;
 using Core.Events;
@@ -53,7 +48,6 @@ public sealed class CatalogService(ICatalogStore store, IEnumerable<INotificatio
 
     public IReadOnlyList<Product> FindAll(Func<Product, bool> predicate) => _store.List().Where(predicate).ToList();
 
-    // дод 3: IProgress<int>? progress 
     public async Task<int> ImportAsync(ICatalogImporter importer, string path, IProgress<int>? progress = null, CancellationToken ct = default)
     {
         var added = 0;
@@ -62,20 +56,20 @@ public sealed class CatalogService(ICatalogStore store, IEnumerable<INotificatio
         // дод 1: await foreach 
         await foreach (var item in importer.LoadAsync(path, ct))
         {
-            ct.ThrowIfCancellationRequested(); 
-            
-            await Task.Delay(200, ct); 
-            
+            ct.ThrowIfCancellationRequested();
+
+            await Task.Delay(200, ct);
+
             processed++;
-            
-            if (_store.GetById(item.Id) is null) 
+
+            if (_store.GetById(item.Id) is null)
             {
                 _store.Add(item);
                 OnChanged(item, CatalogChangeKind.Added, item.Quantity);
                 added++;
             }
-            
-            
+
+
             progress?.Report(processed);
         }
 

@@ -21,7 +21,7 @@ public sealed class CachingCatalogStore(ICatalogStore inner) : ICatalogStore
 
     public Product? GetById(string id) => GetOrUpdateCache().GetValueOrDefault(id);
 
-    public IReadOnlyList<Product> Find(Func<Product, bool> predicate) 
+    public IReadOnlyList<Product> Find(Func<Product, bool> predicate)
         => GetOrUpdateCache().Values.Where(predicate).ToList();
 
     public void Add(Product item)

@@ -1,5 +1,6 @@
 @page "/products"
 @rendermode InteractiveServer
+@implements IDisposable
 @using Web.Contracts
 @using Web.Services
 @inject ProductsApiClient Api
@@ -9,6 +10,31 @@
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h3>Товари на складі</h3>
     <a class="btn btn-primary" href="/products/new">+ Додати товар</a>
+</div>
+
+<div class="row g-2 mb-3">
+    <div class="col-md-5">
+        <input class="form-control"
+               placeholder="Пошук за артикулом або назвою..."
+               @bind="searchQuery"
+               @bind:event="oninput"
+               @onkeyup="OnSearchKeyUp" />
+    </div>
+    <div class="col-md-3">
+        <select class="form-select" @bind="sortBy" @bind:after="ReloadAsync">
+            <option value="sku">Сортувати: Артикул</option>
+            <option value="name">Сортувати: Назва</option>
+            <option value="quantity">Сортувати: Кількість</option>
+        </select>
+    </div>
+    <div class="col-md-2">
+        <button class="btn btn-outline-secondary w-100" @onclick="ToggleDirectionAsync">
+            @(sortDesc ? "↓ За спаданням" : "↑ За зростанням")
+        </button>
+    </div>
+    <div class="col-md-2">
+        <button class="btn btn-outline-primary w-100" @onclick="ReloadAsync">Знайти</button>
+    </div>
 </div>
 
 @if (error is not null)
@@ -21,7 +47,7 @@ else if (items is null)
 }
 else if (items.Count == 0)
 {
-    <div class="alert alert-info">Записів ще немає. Натисніть «Додати товар», щоб створити перший.</div>
+    <div class="alert alert-info">Записів не знайдено.</div>
 }
 else
 {
@@ -50,7 +76,30 @@ else
                     </td>
                     <td>@item.Unit</td>
                     <td class="text-end">
-                        <a class="btn btn-sm btn-outline-secondary" href="@($"/products/{item.Id}")">Редагувати</a>
+                        <a class="btn btn-sm btn-outline-secondary me-1" href="@($"/products/{item.Id}")">Редагувати</a>
+
+                        @if (confirmDeleteId == item.Id)
+                        {
+                            <span class="ms-1">
+                                <button class="btn btn-sm btn-danger me-1"
+                                        disabled="@deleting"
+                                        @onclick="() => ConfirmDeleteAsync(item.Id)">
+                                    Підтвердити
+                                </button>
+                                <button class="btn btn-sm btn-secondary"
+                                        disabled="@deleting"
+                                        @onclick="() => confirmDeleteId = null">
+                                    Скасувати
+                                </button>
+                            </span>
+                        }
+                        else
+                        {
+                            <button class="btn btn-sm btn-outline-danger"
+                                    @onclick="() => confirmDeleteId = item.Id">
+                                Видалити
+                            </button>
+                        }
                     </td>
                 </tr>
             }
@@ -61,16 +110,75 @@ else
 @code {
     private List<ProductModel>? items;
     private string? error;
+    private string searchQuery = "";
+    private string sortBy = "sku";
+    private bool sortDesc;
+    private string? confirmDeleteId;
+    private bool deleting;
+    //4!!!
+    private CancellationTokenSource? cts;
 
     protected override async Task OnInitializedAsync()
     {
+        await ReloadAsync();
+    }
+
+    private async Task OnSearchKeyUp(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+            await ReloadAsync();
+    }
+
+    private async Task ToggleDirectionAsync()
+    {
+        sortDesc = !sortDesc;
+        await ReloadAsync();
+    }
+
+    private async Task ReloadAsync()
+    {
+        //4!!!
+        cts?.Cancel();
+        cts?.Dispose();
+        cts = new CancellationTokenSource();
+        var token = cts.Token;
+
+        error = null;
         try
         {
-            items = await Api.ListAsync();
+            items = await Api.ListAsync(searchQuery, sortBy, sortDesc, token);
+        }
+        catch (OperationCanceledException)
+        {
+
         }
         catch (HttpRequestException)
         {
             error = "Api недоступний. Перевірте, чи запущено src/Api.";
         }
+    }
+//1 !!!
+    private async Task ConfirmDeleteAsync(string id)
+    {
+        deleting = true;
+        error = null;
+
+        var res = await Api.DeleteAsync(id);
+        deleting = false;
+        confirmDeleteId = null;
+
+        if (!res.Ok)
+        {
+            error = res.Message;
+            return;
+        }
+
+        items?.RemoveAll(x => x.Id == id);
+    }
+
+    public void Dispose()
+    {
+        cts?.Cancel();
+        cts?.Dispose();
     }
 }

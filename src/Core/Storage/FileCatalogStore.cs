@@ -26,7 +26,10 @@ public sealed class FileCatalogStore : ICatalogStore
 
     private void EnsureLoaded()
     {
-        if (_loaded) return;
+        if (_loaded)
+        {
+            return;
+        }
 
         if (File.Exists(_path))
         {
@@ -39,6 +42,7 @@ public sealed class FileCatalogStore : ICatalogStore
                 _cache[p.Id] = p;
             }
         }
+
         _loaded = true;
     }
 
@@ -71,7 +75,6 @@ public sealed class FileCatalogStore : ICatalogStore
     public IReadOnlyList<Product> Find(Func<Product, bool> predicate)
     {
         EnsureLoaded();
-        _cache.Values.Where(predicate).ToList();
         return _cache.Values.Where(predicate).ToList();
     }
 
@@ -80,7 +83,9 @@ public sealed class FileCatalogStore : ICatalogStore
         ArgumentNullException.ThrowIfNull(item);
         EnsureLoaded();
         if (_cache.ContainsKey(item.Id))
+        {
             throw new InvalidOperationException($"Запис з id={item.Id} уже існує.");
+        }
 
         _cache.Add(item.Id, item);
         Flush();
@@ -99,7 +104,10 @@ public sealed class FileCatalogStore : ICatalogStore
     public bool Remove(string id)
     {
         EnsureLoaded();
-        if (!_cache.Remove(id)) return false;
+        if (!_cache.Remove(id))
+        {
+            return false;
+        }
 
         Flush();
         return true;

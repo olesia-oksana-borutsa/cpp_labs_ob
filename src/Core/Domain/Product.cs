@@ -34,10 +34,10 @@ public sealed class Product
             throw new ArgumentOutOfRangeException(nameof(quantity), quantity, "Початковий залишок не може бути від'ємним");
 
         return new Product(
-            id.Trim(), 
-            sku.Trim().ToUpperInvariant(), 
-            name.Trim(), 
-            string.IsNullOrWhiteSpace(unit) ? "шт" : unit.Trim(), 
+            id.Trim(),
+            sku.Trim().ToUpperInvariant(),
+            name.Trim(),
+            string.IsNullOrWhiteSpace(unit) ? "шт" : unit.Trim(),
             quantity);
     }
 
@@ -46,7 +46,7 @@ public sealed class Product
     {
         if (amount <= 0)
             throw new ArgumentOutOfRangeException(nameof(amount), amount, "Кількість приходу має бути більшою за нуль");
-        
+
         _quantity += amount;
     }
 
@@ -54,16 +54,16 @@ public sealed class Product
     {
         if (amount <= 0)
             throw new ArgumentOutOfRangeException(nameof(amount), amount, "Кількість видачі має бути більшою за нуль");
-        
+
         if (amount > _quantity)
             throw new InvalidOperationException($"Не можна видати {amount}: недостатньо залишку для {Sku} (доступно: {_quantity})");
-        
+
         _quantity -= amount;
     }
 
 
     public ProductDto ToDto() => new(Id, Sku, Name, Unit, Quantity);
-    
+
     public static Product FromDto(ProductDto dto) =>
         Create(dto.Id, dto.Sku, dto.Name, dto.Unit, dto.Quantity);
 

@@ -12,4 +12,4 @@ public class SaveProductRequestValidator : AbstractValidator<SaveProductRequest>
         RuleFor(x => x.Unit).NotEmpty().MaximumLength(20).WithMessage("Одиниця виміру обов'язкова, до 20 символів.");
         RuleFor(x => x.Quantity).GreaterThanOrEqualTo(0).WithMessage("Кількість не може бути від'ємною.");
     }
-} 
+}

@@ -22,10 +22,18 @@ public sealed class ProductModel
     public int Quantity { get; set; }
 }
 
+public sealed record ProductsPageResponse(
+    List<ProductModel> Items,
+    int Total = 0);
+
 public sealed record ApiResult(
     bool Ok,
     string? Message = null,
     Dictionary<string, string[]>? Errors = null);
+
+public sealed record ProblemDetailsResponse(
+    string? Title,
+    string? Detail);
 
 public sealed record ValidationProblemResponse(
     string? Title,

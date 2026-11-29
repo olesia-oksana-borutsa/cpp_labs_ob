@@ -17,7 +17,7 @@ public class DomainExceptionHandler : IExceptionHandler
                 Title = "Bad Request",
                 Detail = "Некоректний формат JSON (перевірте типи даних, наприклад, передано рядок замість числа)."
             };
-            
+
             httpContext.Response.StatusCode = StatusCodes.Status400BadRequest;
             await httpContext.Response.WriteAsJsonAsync(badRequestProblem, cancellationToken);
             return true;
@@ -32,12 +32,12 @@ public class DomainExceptionHandler : IExceptionHandler
                 Title = "Conflict",
                 Detail = exception.Message
             };
-            
+
             httpContext.Response.StatusCode = StatusCodes.Status409Conflict;
             await httpContext.Response.WriteAsJsonAsync(problemDetails, cancellationToken);
             return true;
         }
-        
+
         return false;
     }
 }

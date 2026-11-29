@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using System.Text.Json;
 using Web.Contracts;
 
@@ -7,11 +6,27 @@ namespace Web.Services;
 
 public sealed class ProductsApiClient(HttpClient http)
 {
+    // 3!!!
+    private const string BaseRoute = "api/v1/products";
+
     private static readonly JsonSerializerOptions JsonOpts = new(JsonSerializerDefaults.Web);
 
-    public async Task<List<ProductModel>> ListAsync(CancellationToken ct = default)
+    public async Task<List<ProductModel>> ListAsync(
+        string? search = null,
+        string sortBy = "sku",
+        bool desc = false,
+        CancellationToken ct = default)
     {
-        var json = await http.GetFromJsonAsync<JsonElement>("api/products", ct);
+        var query = new List<string>();
+        if (!string.IsNullOrWhiteSpace(search))
+            query.Add($"q={Uri.EscapeDataString(search.Trim())}");
+        if (!string.IsNullOrWhiteSpace(sortBy))
+            query.Add($"sortBy={Uri.EscapeDataString(sortBy)}");
+        if (desc)
+            query.Add("desc=true");
+        // 3!!!
+        var url = query.Count > 0 ? $"{BaseRoute}?{string.Join("&", query)}" : BaseRoute;
+        var json = await http.GetFromJsonAsync<JsonElement>(url, ct);
 
         if (json.ValueKind == JsonValueKind.Array)
             return json.Deserialize<List<ProductModel>>(JsonOpts) ?? [];
@@ -32,12 +47,19 @@ public sealed class ProductsApiClient(HttpClient http)
     {
         try
         {
-            using var response = await http.GetAsync($"api/products/{id}", ct);
+            // 3!!!
+            using var response = await http.GetAsync($"{BaseRoute}/{id}", ct);
             if (response.StatusCode == HttpStatusCode.NotFound)
-                return (false, null, "Товар не знайдено (404) — можливо, його вже видалили.");
+            {
+                var problem = await response.Content.ReadFromJsonAsync<ProblemDetailsResponse>(ct);
+                return (false, null, problem?.Detail ?? problem?.Title ?? "Товар не знайдено (404) — можливо, його вже видалили.");
+            }
 
             if (!response.IsSuccessStatusCode)
-                return (false, null, $"Сервер повернув помилку {(int)response.StatusCode}.");
+            {
+                var problem = await response.Content.ReadFromJsonAsync<ProblemDetailsResponse>(ct);
+                return (false, null, problem?.Detail ?? problem?.Title ?? $"Сервер повернув помилку {(int)response.StatusCode}.");
+            }
 
             var item = await response.Content.ReadFromJsonAsync<ProductModel>(ct);
             return (true, item, null);
@@ -48,11 +70,37 @@ public sealed class ProductsApiClient(HttpClient http)
         }
     }
 
+    // 3!!!
     public Task<ApiResult> CreateAsync(ProductModel m, CancellationToken ct = default) =>
-        SendAsync(HttpMethod.Post, "api/products", m, ct);
+        SendAsync(HttpMethod.Post, BaseRoute, m, ct);
 
+    // 3!!!
     public Task<ApiResult> UpdateAsync(ProductModel m, CancellationToken ct = default) =>
-        SendAsync(HttpMethod.Put, $"api/products/{m.Id}", m, ct);
+        SendAsync(HttpMethod.Put, $"{BaseRoute}/{m.Id}", m, ct);
+
+    public async Task<ApiResult> DeleteAsync(string id, CancellationToken ct = default)
+    {
+        try
+        {
+            // 3!!!
+            using var response = await http.DeleteAsync($"{BaseRoute}/{id}", ct);
+            if (response.IsSuccessStatusCode)
+                return new ApiResult(true);
+
+            if (response.StatusCode == HttpStatusCode.NotFound)
+            {
+                var problem = await response.Content.ReadFromJsonAsync<ProblemDetailsResponse>(ct);
+                return new ApiResult(false, problem?.Detail ?? problem?.Title ?? "Товар уже видалено (404).");
+            }
+
+            var error = await response.Content.ReadFromJsonAsync<ProblemDetailsResponse>(ct);
+            return new ApiResult(false, error?.Detail ?? error?.Title ?? $"Помилка видалення: {(int)response.StatusCode}.");
+        }
+        catch (HttpRequestException)
+        {
+            return new ApiResult(false, "Api недоступний. Перевірте, чи запущено src/Api.");
+        }
+    }
 
     private async Task<ApiResult> SendAsync(HttpMethod method, string url, ProductModel model, CancellationToken ct)
     {
@@ -68,16 +116,22 @@ public sealed class ProductsApiClient(HttpClient http)
                 return new ApiResult(true);
 
             if (response.StatusCode == HttpStatusCode.NotFound)
-                return new ApiResult(false, "Запис не знайдено (404) — можливо, його вже видалили.");
+            {
+                var notFoundProblem = await response.Content.ReadFromJsonAsync<ProblemDetailsResponse>(ct);
+                return new ApiResult(false, notFoundProblem?.Detail ?? notFoundProblem?.Title ?? "Запис не знайдено (404) — можливо, його вже видалили.");
+            }
 
             if (response.StatusCode == HttpStatusCode.Conflict)
             {
-                var conflict = await response.Content.ReadFromJsonAsync<ValidationProblemResponse>(ct);
+                var conflict = await response.Content.ReadFromJsonAsync<ProblemDetailsResponse>(ct);
                 return new ApiResult(false, conflict?.Detail ?? conflict?.Title ?? "Конфлікт даних (409): такий артикул вже існує.");
             }
 
             if (response.StatusCode != HttpStatusCode.BadRequest)
-                return new ApiResult(false, $"Сервер повернув помилку {(int)response.StatusCode}.");
+            {
+                var error = await response.Content.ReadFromJsonAsync<ProblemDetailsResponse>(ct);
+                return new ApiResult(false, error?.Detail ?? error?.Title ?? $"Сервер повернув помилку {(int)response.StatusCode}.");
+            }
 
             var problem = await response.Content.ReadFromJsonAsync<ValidationProblemResponse>(ct);
             return new ApiResult(

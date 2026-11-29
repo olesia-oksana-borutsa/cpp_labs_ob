@@ -3,8 +3,14 @@ using Core.Dto;
 
 namespace Core.Import;
 
+[Obsolete("Замінено актуальною реалізацією у пізніших лабораторних роботах. Лишається для зворотної сумісності.")]
 public static class ProductJsonImporter
 {
+    private static readonly JsonSerializerOptions ReadOptions = new()
+    {
+        PropertyNameCaseInsensitive = true
+    };
+
     public static ImportResult<object> Load(string path)
     {
         if (!File.Exists(path))
@@ -15,13 +21,8 @@ public static class ProductJsonImporter
         try
         {
             string json = File.ReadAllText(path);
-            var options = new JsonSerializerOptions 
-            { 
-                PropertyNameCaseInsensitive = true 
-            };
-            
-            var products = JsonSerializer.Deserialize<List<ProductDto>>(json, options);
-            
+            var products = JsonSerializer.Deserialize<List<ProductDto>>(json, ReadOptions);
+
             if (products == null)
             {
                 return new ImportResult<object>([], ["JSON файл порожній або має невірну структуру"]);
@@ -34,7 +35,6 @@ public static class ProductJsonImporter
             {
                 var p = products[i];
                 int itemNumber = i + 1;
-
 
                 if (string.IsNullOrWhiteSpace(p.Sku) || string.IsNullOrWhiteSpace(p.Name))
                 {

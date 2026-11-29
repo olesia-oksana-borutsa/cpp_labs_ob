@@ -11,6 +11,7 @@ public sealed record EnvironmentReport(
     string BaseDirectory,
     string BuildNote);
 
+[Obsolete("Замінено актуальною реалізацією у пізніших лабораторних роботах. Лишається для зворотної сумісності.")]
 public static class EnvironmentInfo
 {
 #if NET10_0_OR_GREATER
