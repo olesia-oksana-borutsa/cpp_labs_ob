@@ -30,7 +30,9 @@ app.UseHttpsRedirection();
 
 app.UseAntiforgery();
 
+// Додаткове 1!!! (лаб. 14) — початок: assets для інтерактивних форм Blazor
 app.MapStaticAssets();
+// Додаткове 1!!! (лаб. 14) — кінець: assets для інтерактивних форм Blazor
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 

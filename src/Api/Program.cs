@@ -42,13 +42,12 @@ builder.Services.AddScoped<ICatalogStore, EfCatalogStore>();
 
 var app = builder.Build();
 
+// 4!!! (лаб. 14) 
 using (var scope = app.Services.CreateScope())
 {
-    if (app.Environment.IsDevelopment())
-    {
-        scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.Migrate();
-    }
+    scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.Migrate();
 }
+
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();
@@ -61,7 +60,9 @@ if (app.Environment.IsDevelopment())
 
 app.UseCors("web");
 
+// 5!!! (лаб. 14)
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
+
 app.MapProducts();
 
 app.Run();

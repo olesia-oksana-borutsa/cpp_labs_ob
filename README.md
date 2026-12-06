@@ -283,3 +283,42 @@ dotnet ef database update --project src/Infrastructure --startup-project src/Api
 
 ### Версіонування API (`/api/v1/...`)
 Усі ендпоінти каталогу розміщені під префіксом `/api/v1/products`. У разі внесення несумісних змін до контракту DTO або правил валідації (breaking changes) нова версія розгортається паралельно за маршрутом `/api/v2/...`, тоді як `v1` продовжує підтримуватися без змін протягом перехідного періоду (зі сповіщенням клієнтів через заголовок `Deprecation` / `Sunset`) до повної міграції клієнтських застосунків (`Web`).
+
+## Запуск у Docker
+
+<!-- 6!!! (лаб. 14)  -->
+
+З кореня репозиторію зберіть образи та запустіть API і Web:
+
+```bash
+docker compose up --build -d
+```
+
+Compose автоматично читає значення з `.env`. У репозиторії є шаблон `.env.example`; за потреби створіть локальний `.env` на його основі (він ігнорується Git):
+
+```powershell
+Copy-Item .env.example .env
+```
+
+За замовчуванням API буде доступне за адресою <http://localhost:8080>, а Web — <http://localhost:5090>. Файл `.env` дає змогу змінити `API_PORT`, `WEB_PORT` і `DB_NAME` без редагування коду чи Compose-файла.
+
+Переглянути логи та стан сервісів:
+
+```bash
+docker compose logs -f api web
+docker compose ps
+```
+
+Зупинити сервіси можна командою `docker compose down`. База SQLite зберігається в іменованому томі `apidata` після зупинки. Щоб видалити також дані БД, виконайте `docker compose down -v`.
+
+API з хоста доступне за адресами:
+
+- Health check: `http://localhost:${API_PORT}/health` (за замовчуванням <http://localhost:8080/health>)
+- Товари: `http://localhost:${API_PORT}/api/v1/products` (за замовчуванням <http://localhost:8080/api/v1/products>)
+
+Scalar/OpenAPI доступні лише в середовищі `Development`; контейнер запускається в `Production`, тому документація там не публікується.
+
+Якщо порт зайнятий, змініть `API_PORT` або `WEB_PORT` у `.env`. Усередині Compose Web звертається до API за адресою `http://api:8080`; API отримує адресу UI через `Cors__WebOrigin`.
+
+Під час старту API викликає `Database.Migrate()` у `Program.cs`, тому EF Core автоматично застосовує міграції в усіх середовищах, зокрема в контейнерному `Production`.
+

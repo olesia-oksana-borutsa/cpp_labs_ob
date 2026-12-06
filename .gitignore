@@ -485,7 +485,8 @@ $RECYCLE.BIN/
 ��?�/ 
 publish_sc/ 
 publish_fd/
-data/
+data/*
+!data/.gitkeep
 звіти/
 
 publish_single/

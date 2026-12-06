@@ -13,7 +13,7 @@ public static class ProductEndpoints
 {
     public static void MapProducts(this WebApplication app)
     {
-        // 3!!!
+        // 3!!! (лаб. 13)
         var group = app.MapGroup("/api/v1/products").WithTags("Products");
 
         // 1. GET (з пагінацією, пошуком search/q та сортуванням sortBy/desc)
@@ -67,7 +67,7 @@ public static class ProductEndpoints
             var created = Product.Create(id, request.Sku, request.Name, request.Unit, request.Quantity);
 
             store.Add(created);
-            // 3!!!
+            // 3!!! (лаб. 13)
             return TypedResults.Created($"/api/v1/products/{created.Id}", created.ToDto());
         }).AddEndpointFilter<ValidationFilter<SaveProductRequest>>();
 
