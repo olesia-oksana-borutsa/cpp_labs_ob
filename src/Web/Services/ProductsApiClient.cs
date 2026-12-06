@@ -6,7 +6,7 @@ namespace Web.Services;
 
 public sealed class ProductsApiClient(HttpClient http)
 {
-    // 3!!!
+    // 3!!! (лаб. 13)
     private const string BaseRoute = "api/v1/products";
 
     private static readonly JsonSerializerOptions JsonOpts = new(JsonSerializerDefaults.Web);
@@ -24,7 +24,7 @@ public sealed class ProductsApiClient(HttpClient http)
             query.Add($"sortBy={Uri.EscapeDataString(sortBy)}");
         if (desc)
             query.Add("desc=true");
-        // 3!!!
+        // 3!!! (лаб. 13)
         var url = query.Count > 0 ? $"{BaseRoute}?{string.Join("&", query)}" : BaseRoute;
         var json = await http.GetFromJsonAsync<JsonElement>(url, ct);
 
@@ -47,7 +47,7 @@ public sealed class ProductsApiClient(HttpClient http)
     {
         try
         {
-            // 3!!!
+            // 3!!! (лаб. 13)
             using var response = await http.GetAsync($"{BaseRoute}/{id}", ct);
             if (response.StatusCode == HttpStatusCode.NotFound)
             {
@@ -70,11 +70,11 @@ public sealed class ProductsApiClient(HttpClient http)
         }
     }
 
-    // 3!!!
+    // 3!!! (лаб. 13)
     public Task<ApiResult> CreateAsync(ProductModel m, CancellationToken ct = default) =>
         SendAsync(HttpMethod.Post, BaseRoute, m, ct);
 
-    // 3!!!
+    // 3!!! (лаб. 13)
     public Task<ApiResult> UpdateAsync(ProductModel m, CancellationToken ct = default) =>
         SendAsync(HttpMethod.Put, $"{BaseRoute}/{m.Id}", m, ct);
 
@@ -82,7 +82,7 @@ public sealed class ProductsApiClient(HttpClient http)
     {
         try
         {
-            // 3!!!
+            // 3!!! (лаб. 13)
             using var response = await http.DeleteAsync($"{BaseRoute}/{id}", ct);
             if (response.IsSuccessStatusCode)
                 return new ApiResult(true);

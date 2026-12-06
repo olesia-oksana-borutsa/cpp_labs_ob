@@ -1,0 +1,16 @@
+# 2!!! (лаб. 14) 
+bin/
+obj/
+**/bin/
+**/obj/
+.git/
+.vs/
+.vscode/
+.idea/
+data/
+*.db
+*.db-shm
+*.db-wal
+Dockerfile
+docker-compose.yml
+.env

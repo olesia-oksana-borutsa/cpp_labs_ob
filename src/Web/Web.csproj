@@ -1,5 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
+  <!-- Додаткове 1!!! (лаб. 14) — початок: framework assets Blazor для контейнера -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.App.Internal.Assets" Version="10.*" PrivateAssets="all" />
+  </ItemGroup>
+  <!-- Додаткове 1!!! (лаб. 14) — кінець: framework assets Blazor для контейнера -->
+
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
